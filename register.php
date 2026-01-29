@@ -8,14 +8,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $correo = trim($_POST['correo']);
     $pass = $_POST['contrasena'];
     $confirm_pass = $_POST['confirmar_contrasena'];
-      // Llamada a la función del include
     $validacion = validarRegistro($nombre, $correo, $pass, $confirm_pass);
 
-    if ($validacion === true) {
-        echo 'holi';
+if ($validacion === true) {
+    $nombre_escaped = mysqli_real_escape_string($conexion, $nombre);
+    $correo_escaped = mysqli_real_escape_string($conexion, $correo);
+    $pass_hash = password_hash($pass, PASSWORD_DEFAULT);
+
+    $sql = "INSERT INTO usuario (nombre, email, contrasena, created_at) 
+            VALUES ('$nombre_escaped', '$correo_escaped', '$pass_hash', NOW())";
+
+    if (mysqli_query($conexion, $sql)) {
+        $_SESSION['success'] = "Registro exitoso.";
+        header("Location: index.php");
+        exit();
     } else {
-        $_SESSION['error'] = $validacion;
+        $_SESSION['error'] = "Error al registrar: " . mysqli_error($conexion);
     }
+}
 }
 ?>
 <!DOCTYPE html>
@@ -29,7 +39,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <div class="bg-white p-8 rounded-lg shadow-md w-96">
         <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">Crear Cuenta</h2>
-        
+
+        <?php if (isset($_SESSION['error'])): ?>
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+        <?= $_SESSION['error'] ?>
+            <?php unset($_SESSION['error']); ?>
+    </div>
+        <?php endif; ?>
+
         <form action="register.php" method="POST" class="space-y-4">
             
             <div>
@@ -62,6 +79,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </button>
         </form>
     </div>
-
+<script src="includes/validaciones.js"></script>
 </body>
 </html>
